@@ -1,0 +1,67 @@
+{
+  "name": "@sao-abk/motioncheck",
+  "version": "0.1.0",
+  "description": "CLI and GitHub Action powered by Playwright that audits webpages for vestibular and seizure-safety accessibility (WCAG 2.3.3, 2.2.2, 2.3.1) and generates an annotated Motion Map PNG.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "motioncheck": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "wcag",
+    "prefers-reduced-motion",
+    "vestibular",
+    "seizure-safety",
+    "playwright",
+    "github-action",
+    "cli",
+    "motion-map"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/S-abk/motioncheck.git"
+  },
+  "homepage": "https://github.com/S-abk/motioncheck#readme",
+  "bugs": {
+    "url": "https://github.com/S-abk/motioncheck/issues"
+  },
+  "scripts": {
+    "build": "tsc && node -e \"import('node:fs').then(fs => fs.chmodSync('dist/cli.js', 0o755))\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "picocolors": "^1.1.1",
+    "playwright": "^1.50.0",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pngjs": "^6.0.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

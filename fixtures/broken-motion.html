@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Broken Motion Fixture — motioncheck</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 28px 40px;
+        font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      header {
+        margin-bottom: 22px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 24px;
+      }
+      p.subtitle {
+        margin: 0;
+        color: #475569;
+        font-size: 14px;
+      }
+      .top-row {
+        display: grid;
+        grid-template-columns: 280px 1fr 290px;
+        gap: 28px;
+        margin-bottom: 32px;
+        align-items: stretch;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 20px;
+      }
+      .card h2 {
+        margin: 0 0 14px;
+        font-size: 16px;
+      }
+
+      /* 1. Infinite spinning CSS @keyframes hero badge — NO prefers-reduced-motion query */
+      @keyframes hero-spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .hero-badge-stage {
+        width: 220px;
+        height: 220px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .hero-badge {
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 18px;
+        letter-spacing: 0.5px;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+        animation: hero-spin 4s linear infinite;
+      }
+
+      /* 2. Auto-advancing 1.5s JS carousel without a pause control */
+      #promo-carousel {
+        position: relative;
+        width: 100%;
+        height: 220px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #1e293b;
+      }
+      #promo-carousel .slide {
+        display: none;
+        width: 100%;
+        height: 100%;
+        padding: 24px;
+        color: #ffffff;
+        flex-direction: column;
+        justify-content: center;
+      }
+      #promo-carousel .slide.active {
+        display: flex;
+      }
+      #promo-carousel .slide:nth-child(1) {
+        background: linear-gradient(135deg, #0f766e, #14b8a6);
+      }
+      #promo-carousel .slide:nth-child(2) {
+        background: linear-gradient(135deg, #7c3aed, #a855f7);
+      }
+      #promo-carousel .slide:nth-child(3) {
+        background: linear-gradient(135deg, #b45309, #f59e0b);
+      }
+      #promo-carousel .slide h3 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+      #promo-carousel .slide p {
+        margin: 0;
+        font-size: 14px;
+        opacity: 0.92;
+      }
+
+      /* 3. Large 240x240 rapid black/white strobing box (~6Hz) in default mode */
+      #strobe-box {
+        width: 240px;
+        height: 240px;
+        margin: 0 auto;
+        border: 2px solid #0f172a;
+        background: #000000;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 18px;
+      }
+
+      /* 4. JS requestAnimationFrame moving banner ignoring prefers-reduced-motion */
+      .banner-track {
+        position: relative;
+        width: 100%;
+        height: 92px;
+        overflow: hidden;
+        background: #0f172a;
+        border-radius: 10px;
+      }
+      #raf-banner {
+        position: absolute;
+        top: 10px;
+        left: 0;
+        width: 1600px;
+        height: 72px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        will-change: transform;
+      }
+      .banner-chip {
+        flex: 0 0 180px;
+        height: 56px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #ef4444, #f59e0b);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .banner-chip:nth-child(even) {
+        background: linear-gradient(135deg, #38bdf8, #6366f1);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Broken Motion Demo</h1>
+      <p class="subtitle">
+        Intentionally violates WCAG 2.3.3, WCAG 2.2.2, and WCAG 2.3.1 for motioncheck verification.
+      </p>
+    </header>
+
+    <div class="top-row">
+      <section class="card">
+        <h2>Unreduced CSS Hero Badge</h2>
+        <div class="hero-badge-stage">
+          <div class="hero-badge">NEW 2026</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Auto-Advancing Carousel (No Pause)</h2>
+        <div id="promo-carousel">
+          <div class="slide active" aria-hidden="false">
+            <h3>Slide 1 — Flash Sale</h3>
+            <p>Rotates every 1.5s with no pause button and ignores prefers-reduced-motion.</p>
+          </div>
+          <div class="slide" aria-hidden="true" hidden>
+            <h3>Slide 2 — New Arrivals</h3>
+            <p>Auto-advancing carousel violates WCAG 2.2.2 Pause, Stop, Hide.</p>
+          </div>
+          <div class="slide" aria-hidden="true" hidden>
+            <h3>Slide 3 — Member Perks</h3>
+            <p>No pause/stop control provided for vestibular-sensitive visitors.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>6Hz Strobe Box (240×240)</h2>
+        <div id="strobe-box">STROBE</div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>JS requestAnimationFrame Moving Banner</h2>
+      <div class="banner-track">
+        <div id="raf-banner">
+          <div class="banner-chip">LIVE TICKER 01</div>
+          <div class="banner-chip">BREAKING 02</div>
+          <div class="banner-chip">UPDATE 03</div>
+          <div class="banner-chip">ALERT 04</div>
+          <div class="banner-chip">LIVE TICKER 05</div>
+          <div class="banner-chip">BREAKING 06</div>
+          <div class="banner-chip">UPDATE 07</div>
+          <div class="banner-chip">ALERT 08</div>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      // 1. Auto-advancing 1.5s carousel ignoring prefers-reduced-motion, no pause control
+      const slides = Array.from(document.querySelectorAll('#promo-carousel .slide'));
+      let slideIdx = 0;
+      setInterval(() => {
+        slides[slideIdx].classList.remove('active');
+        slides[slideIdx].setAttribute('aria-hidden', 'true');
+        slides[slideIdx].setAttribute('hidden', '');
+        slideIdx = (slideIdx + 1) % slides.length;
+        slides[slideIdx].classList.add('active');
+        slides[slideIdx].setAttribute('aria-hidden', 'false');
+        slides[slideIdx].removeAttribute('hidden');
+      }, 1500);
+
+      // 2. JS requestAnimationFrame moving banner ignoring prefers-reduced-motion
+      const banner = document.getElementById('raf-banner');
+      let offset = 0;
+      let lastTs = performance.now();
+
+      function tickBanner(now) {
+        const dt = now - lastTs;
+        lastTs = now;
+        offset = (offset + dt * 0.24) % 408;
+        banner.style.transform = `translateX(${-offset}px)`;
+        requestAnimationFrame(tickBanner);
+      }
+      requestAnimationFrame(tickBanner);
+
+      // 3. ~6Hz black/white strobing box in default motion mode (~83ms half-period)
+      const strobe = document.getElementById('strobe-box');
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!prefersReduced) {
+        let light = false;
+        setInterval(() => {
+          light = !light;
+          strobe.style.background = light ? '#ffffff' : '#000000';
+          strobe.style.color = light ? '#000000' : '#ffffff';
+        }, 83);
+      }
+    </script>
+  </body>
+</html>

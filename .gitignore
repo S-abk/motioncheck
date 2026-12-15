@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+motioncheck-report/
+.tmp-*/
+*.tgz
+*.log
+.DS_Store

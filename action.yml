@@ -1,0 +1,227 @@
+name: "motioncheck — Vestibular & Reduced-Motion Auditor"
+description: 'Audit webpages for unreduced animations, autoplay motion, and flash hazards, generating a visual Motion Map PNG.'
+author: "S-abk"
+
+branding:
+  icon: "activity"
+  color: "purple"
+
+inputs:
+  url:
+    description: "Target URL to audit for vestibular and seizure-safety accessibility."
+    required: true
+  fail-on:
+    description: "Failure threshold: error, warning, or none."
+    required: false
+    default: "error"
+  viewport:
+    description: "Browser viewport size in WxH format (e.g., 1280x800)."
+    required: false
+    default: "1280x800"
+  out-dir:
+    description: "Directory where report.json, report.md, and motion-map.png are written."
+    required: false
+    default: "motioncheck-report"
+  comment-on-pr:
+    description: "Post or update a sticky pull request comment with the audit summary."
+    required: false
+    default: "true"
+  upload-artifact:
+    description: "Upload audit reports and motion-map.png as a workflow artifact."
+    required: false
+    default: "true"
+  artifact-name:
+    description: "Name of the uploaded workflow artifact."
+    required: false
+    default: "motioncheck-report"
+  node-version:
+    description: "Node.js version to install for running motioncheck."
+    required: false
+    default: "20"
+  github-token:
+    description: "GitHub token used to post or update sticky pull request comments."
+    required: false
+    default: "${{ github.token }}"
+
+outputs:
+  exit-code:
+    description: "Exit code returned by motioncheck (0 on pass, 1 on threshold failure)."
+    value: ${{ steps.audit.outputs.exit-code }}
+  errors:
+    description: "Number of error-level vestibular/seizure issues detected."
+    value: ${{ steps.audit.outputs.errors }}
+  warnings:
+    description: "Number of warning-level issues detected."
+    value: ${{ steps.audit.outputs.warnings }}
+  report-json:
+    description: "Path to the generated report.json file."
+    value: ${{ steps.audit.outputs.report-json }}
+  report-md:
+    description: "Path to the generated report.md file."
+    value: ${{ steps.audit.outputs.report-md }}
+  motion-map:
+    description: "Path to the generated motion-map.png visual overlay."
+    value: ${{ steps.audit.outputs.motion-map }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install motioncheck and Playwright Chromium
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        if [ -f "$ACTION_PATH/package-lock.json" ]; then
+          npm ci --prefix "$ACTION_PATH"
+        else
+          npm install --prefix "$ACTION_PATH"
+        fi
+        if [ ! -f "$ACTION_PATH/dist/cli.js" ]; then
+          npm run build --prefix "$ACTION_PATH"
+        fi
+        npx --prefix "$ACTION_PATH" playwright install chromium --with-deps
+
+    - name: Run motioncheck audit
+      id: audit
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        TARGET_URL: ${{ inputs.url }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        VIEWPORT: ${{ inputs.viewport }}
+        OUT_DIR: ${{ inputs.out-dir }}
+      run: |
+        set +e
+        node "$ACTION_PATH/dist/cli.js" "$TARGET_URL" \
+          --out "$OUT_DIR" \
+          --viewport "$VIEWPORT" \
+          --fail-on "$FAIL_ON"
+        EXIT_CODE=$?
+        set -e
+
+        REPORT_JSON="$OUT_DIR/report.json"
+        REPORT_MD="$OUT_DIR/report.md"
+        MOTION_MAP="$OUT_DIR/motion-map.png"
+
+        ERRORS="0"
+        WARNINGS="0"
+        if [ -f "$REPORT_JSON" ]; then
+          ERRORS=$(node -e "const r = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')); console.log(r.summary?.errors ?? 0);" "$REPORT_JSON")
+          WARNINGS=$(node -e "const r = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')); console.log(r.summary?.warnings ?? 0);" "$REPORT_JSON")
+        fi
+
+        {
+          echo "exit-code=$EXIT_CODE"
+          echo "errors=$ERRORS"
+          echo "warnings=$WARNINGS"
+          echo "report-json=$REPORT_JSON"
+          echo "report-md=$REPORT_MD"
+          echo "motion-map=$MOTION_MAP"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Upload motioncheck report artifact
+      if: ${{ always() && inputs.upload-artifact == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ inputs.out-dir }}
+        if-no-files-found: warn
+
+    - name: Post or update sticky PR comment
+      if: ${{ always() && inputs.comment-on-pr == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPORT_MD: ${{ steps.audit.outputs.report-md }}
+        ARTIFACT_NAME: ${{ inputs.artifact-name }}
+      run: |
+        set -euo pipefail
+        if [ ! -f "$REPORT_MD" ]; then
+          echo "Report markdown not found at $REPORT_MD; skipping PR comment."
+          exit 0
+        fi
+        node - <<'EOF'
+        const fs = require('node:fs');
+        const token = process.env.GITHUB_TOKEN;
+        const repo = process.env.GITHUB_REPOSITORY;
+        const prNumber = process.env.PR_NUMBER;
+        const reportPath = process.env.REPORT_MD;
+        const artifactName = process.env.ARTIFACT_NAME;
+
+        if (!token || !repo || !prNumber) {
+          console.log('Missing PR context or token; skipping sticky PR comment.');
+          process.exit(0);
+        }
+
+        const marker = '<!-- motioncheck-report -->';
+        let body = fs.readFileSync(reportPath, 'utf8').trim();
+        if (!body.includes(marker)) {
+          body = `${marker}\n${body}`;
+        }
+        body += `\n\n_Full artifacts (\`report.json\`, \`report.md\`, and \`motion-map.png\`) are available under the **${artifactName}** workflow artifact._`;
+
+        const headers = {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+          'X-GitHub-Api-Version': '2022-11-28',
+        };
+
+        (async () => {
+          const listUrl = `https://api.github.com/repos/${repo}/issues/${prNumber}/comments?per_page=100`;
+          const listRes = await fetch(listUrl, { headers });
+          if (!listRes.ok) {
+            throw new Error(`Failed to list PR comments: ${listRes.status} ${await listRes.text()}`);
+          }
+          const comments = await listRes.json();
+          const existing = Array.isArray(comments)
+            ? comments.find((c) => typeof c.body === 'string' && c.body.includes(marker))
+            : null;
+
+          if (existing) {
+            const patchRes = await fetch(
+              `https://api.github.com/repos/${repo}/issues/comments/${existing.id}`,
+              {
+                method: 'PATCH',
+                headers,
+                body: JSON.stringify({ body }),
+              },
+            );
+            if (!patchRes.ok) {
+              throw new Error(`Failed to update PR comment: ${patchRes.status} ${await patchRes.text()}`);
+            }
+            console.log(`Updated sticky motioncheck PR comment #${existing.id}.`);
+          } else {
+            const createRes = await fetch(
+              `https://api.github.com/repos/${repo}/issues/${prNumber}/comments`,
+              {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ body }),
+              },
+            );
+            if (!createRes.ok) {
+              throw new Error(`Failed to create PR comment: ${createRes.status} ${await createRes.text()}`);
+            }
+            console.log('Created sticky motioncheck PR comment.');
+          }
+        })().catch((err) => {
+          console.error(err);
+          process.exit(1);
+        });
+        EOF
+
+    - name: Enforce motioncheck exit code
+      shell: bash
+      env:
+        AUDIT_EXIT_CODE: ${{ steps.audit.outputs.exit-code }}
+      run: |
+        exit "${AUDIT_EXIT_CODE:-1}"

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accessible Motion Fixture — motioncheck</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 28px 40px;
+        font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      header {
+        margin-bottom: 24px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 24px;
+      }
+      p.subtitle {
+        margin: 0;
+        color: #475569;
+        font-size: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(260px, 1fr));
+        gap: 24px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 22px;
+      }
+      .card h2 {
+        margin: 0 0 14px;
+        font-size: 16px;
+      }
+
+      @keyframes gentle-float {
+        0%,
+        100% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+
+      .smooth-badge {
+        width: 140px;
+        height: 140px;
+        border-radius: 24px;
+        background: linear-gradient(135deg, #0ea5e9, #2563eb);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 16px;
+        animation: gentle-float 3s ease-in-out infinite;
+      }
+
+      #accessible-carousel {
+        border-radius: 10px;
+        background: #0f172a;
+        color: #f8fafc;
+        padding: 18px;
+      }
+      #accessible-carousel .slide {
+        display: none;
+        min-height: 86px;
+      }
+      #accessible-carousel .slide.active {
+        display: block;
+      }
+      #accessible-carousel .slide h3 {
+        margin: 0 0 6px;
+        font-size: 16px;
+      }
+      #accessible-carousel .slide p {
+        margin: 0;
+        font-size: 13px;
+        color: #cbd5e1;
+      }
+      .carousel-controls {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+      }
+      .carousel-controls button {
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #475569;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .js-track {
+        position: relative;
+        width: 100%;
+        height: 56px;
+        border-radius: 10px;
+        background: #e2e8f0;
+        overflow: hidden;
+      }
+      #js-orb {
+        position: absolute;
+        top: 8px;
+        left: 12px;
+        width: 40px;
+        height: 40px;
+        border-radius: 9999px;
+        background: #10b981;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .smooth-badge {
+          animation: none;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Accessible Motion Demo</h1>
+      <p class="subtitle">
+        Respects prefers-reduced-motion in CSS and JS, provides pause controls, and has zero flash hazards.
+      </p>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <h2>CSS Animation with Reduced-Motion Support</h2>
+        <div class="smooth-badge">SMOOTH</div>
+      </section>
+
+      <section class="card">
+        <h2>Carousel with Pause Control</h2>
+        <div id="accessible-carousel" role="region" aria-roledescription="carousel" aria-label="Featured tips">
+          <div class="slide active" aria-hidden="false">
+            <h3>Tip 1 — Respect User Settings</h3>
+            <p>Auto-rotation pauses automatically when prefers-reduced-motion is enabled.</p>
+          </div>
+          <div class="slide" aria-hidden="true" hidden>
+            <h3>Tip 2 — Always Provide Pause</h3>
+            <p>Users can pause or resume slides at any time via a visible button.</p>
+          </div>
+          <div class="carousel-controls">
+            <button type="button" id="carousel-toggle" aria-label="Pause carousel">Pause</button>
+            <button type="button" id="carousel-next">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>JS Widget Respecting matchMedia</h2>
+        <div class="js-track">
+          <div id="js-orb"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      // 1. Accessible carousel: pauses under reduced motion AND offers a Pause/Play button
+      const slides = Array.from(document.querySelectorAll('#accessible-carousel .slide'));
+      const toggleBtn = document.getElementById('carousel-toggle');
+      const nextBtn = document.getElementById('carousel-next');
+      let slideIdx = 0;
+      let userPaused = false;
+      let carouselTimer = null;
+
+      function showSlide(nextIdx) {
+        slides[slideIdx].classList.remove('active');
+        slides[slideIdx].setAttribute('aria-hidden', 'true');
+        slides[slideIdx].setAttribute('hidden', '');
+        slideIdx = nextIdx % slides.length;
+        slides[slideIdx].classList.add('active');
+        slides[slideIdx].setAttribute('aria-hidden', 'false');
+        slides[slideIdx].removeAttribute('hidden');
+      }
+
+      function syncCarousel() {
+        const shouldPause = mediaQuery.matches || userPaused;
+        if (shouldPause) {
+          if (carouselTimer !== null) {
+            clearInterval(carouselTimer);
+            carouselTimer = null;
+          }
+          toggleBtn.textContent = 'Play';
+          toggleBtn.setAttribute('aria-label', 'Play carousel');
+        } else if (carouselTimer === null) {
+          carouselTimer = setInterval(() => showSlide(slideIdx + 1), 3000);
+          toggleBtn.textContent = 'Pause';
+          toggleBtn.setAttribute('aria-label', 'Pause carousel');
+        }
+      }
+
+      toggleBtn.addEventListener('click', () => {
+        userPaused = !userPaused;
+        syncCarousel();
+      });
+      nextBtn.addEventListener('click', () => showSlide(slideIdx + 1));
+
+      // 2. Smooth JS widget respecting matchMedia
+      const orb = document.getElementById('js-orb');
+      let rafId = null;
+      let start = performance.now();
+
+      function animateOrb(now) {
+        if (mediaQuery.matches) {
+          orb.style.transform = 'translateX(0px)';
+          rafId = null;
+          return;
+        }
+        const elapsed = (now - start) / 1000;
+        const x = (Math.sin(elapsed * 1.2) * 0.5 + 0.5) * 180;
+        orb.style.transform = `translateX(${x.toFixed(1)}px)`;
+        rafId = requestAnimationFrame(animateOrb);
+      }
+
+      function syncMotionPreference() {
+        syncCarousel();
+        if (mediaQuery.matches) {
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          orb.style.transform = 'translateX(0px)';
+        } else if (rafId === null) {
+          start = performance.now();
+          rafId = requestAnimationFrame(animateOrb);
+        }
+      }
+
+      mediaQuery.addEventListener('change', syncMotionPreference);
+      syncMotionPreference();
+    </script>
+  </body>
+</html>
