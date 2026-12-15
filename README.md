@@ -144,6 +144,16 @@ Verified against 12 live websites spanning government/W3C gold-standard accessib
 
 ---
 
+## Part of the `@sao-abk` Accessibility Suite
+
+| Tool | CLI | What It Audits |
+| --- | --- | --- |
+| [tabcheck](https://github.com/S-abk/tabcheck) | `npx @sao-abk/tabcheck` | Keyboard traps, focus indicators, tab order, skip links & accessible names (`focus-map.png`) |
+| [reflowcheck](https://github.com/S-abk/reflowcheck) | `npx @sao-abk/reflowcheck` | 320px low-vision reflow, WCAG 1.4.12 text spacing, overlap & locked zoom (`reflow-map.png`) |
+| **[motioncheck](https://github.com/S-abk/motioncheck) (this tool)** | **`npx @sao-abk/motioncheck`** | **Unreduced animations, autoplay carousels/video & flash hazards (`motion-map.png`)** |
+
+---
+
 ## License
 
 MIT © 2026 [S-abk](https://github.com/S-abk)
